@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moonshot API 测试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .result {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 5px;
+            white-space: pre-wrap;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Moonshot API 连接测试</h1>
+        
+        <div class="test-section">
+            <h3>API 配置信息</h3>
+            <div id="configInfo" class="result info"></div>
+            <button onclick="showConfig()">显示配置</button>
+        </div>
+
+        <div class="test-section">
+            <h3>API 连接测试</h3>
+            <p>测试与 Moonshot API 的连接状态</p>
+            <button onclick="testConnection()">测试连接</button>
+            <div id="connectionResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>简单对话测试</h3>
+            <input type="text" id="testMessage" placeholder="输入测试消息" style="width: 300px; padding: 8px; margin-right: 10px;">
+            <button onclick="sendTestMessage()">发送测试</button>
+            <div id="messageResult" class="result"></div>
+        </div>
+
+        <div class="test-section">
+            <h3>调试信息</h3>
+            <button onclick="showDebugInfo()">显示调试信息</button>
+            <div id="debugInfo" class="result"></div>
+        </div>
+    </div>
+
+    <script>
+        // Moonshot API 配置
+        const MOONSHOT_CONFIG = {
+            apiUrl: 'https://api.moonshot.cn/v1/chat/completions',
+            apiKey: 'sk-7IUSDCdsYgEqzVITlbUDEC5B3OUDiLL388dBQoq5bBMXt6c0',
+            model: 'kimi-k2-0905-preview',
+            maxTokens: 2000,
+            temperature: 0.7
+        };
+
+        // 显示配置信息
+        function showConfig() {
+            const maskedKey = MOONSHOT_CONFIG.apiKey ? 
+                MOONSHOT_CONFIG.apiKey.substring(0, 6) + '...' + MOONSHOT_CONFIG.apiKey.substring(MOONSHOT_CONFIG.apiKey.length - 4) : 
+                '未设置';
+            
+            const configInfo = `
+API URL: ${MOONSHOT_CONFIG.apiUrl}
+模型: ${MOONSHOT_CONFIG.model}
+API密钥: ${maskedKey}
+密钥长度: ${MOONSHOT_CONFIG.apiKey ? MOONSHOT_CONFIG.apiKey.length : 0}
+最大Token数: ${MOONSHOT_CONFIG.maxTokens}
+温度: ${MOONSHOT_CONFIG.temperature}
+            `;
+            
+            document.getElementById('configInfo').textContent = configInfo;
+            document.getElementById('configInfo').className = 'result info';
+        }
+
+        // 测试API连接
+        async function testConnection() {
+            const resultDiv = document.getElementById('connectionResult');
+            resultDiv.textContent = '正在测试连接...';
+            resultDiv.className = 'result info';
+
+            try {
+                // 检查API密钥
+                if (!MOONSHOT_CONFIG.apiKey || MOONSHOT_CONFIG.apiKey.trim() === '') {
+                    throw new Error('API密钥未配置');
+                }
+
+                if (MOONSHOT_CONFIG.apiKey.length < 20 || !MOONSHOT_CONFIG.apiKey.startsWith('sk-')) {
+                    throw new Error(`API密钥格式可能不正确。当前长度: ${MOONSHOT_CONFIG.apiKey.length}`);
+                }
+
+                // 测试网络连接
+                const response = await fetch(MOONSHOT_CONFIG.apiUrl, {
+                    method: 'OPTIONS',
+                    headers: {
+                        'Authorization': `Bearer ${MOONSHOT_CONFIG.apiKey}`
+                    }
+                });
+
+                if (response.ok) {
+                    resultDiv.textContent = '✅ API连接测试成功！端点可访问。';
+                    resultDiv.className = 'result success';
+                } else {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+
+            } catch (error) {
+                resultDiv.textContent = `❌ API连接测试失败: ${error.message}`;
+                resultDiv.className = 'result error';
+                console.error('连接测试错误:', error);
+            }
+        }
+
+        // 发送测试消息
+        async function sendTestMessage() {
+            const message = document.getElementById('testMessage').value.trim() || '你好，请回复测试消息';
+            const resultDiv = document.getElementById('messageResult');
+            resultDiv.textContent = '正在发送消息...';
+            resultDiv.className = 'result info';
+
+            try {
+                const requestBody = {
+                    model: MOONSHOT_CONFIG.model,
+                    messages: [{ role: 'user', content: message }],
+                    max_tokens: MOONSHOT_CONFIG.maxTokens,
+                    temperature: MOONSHOT_CONFIG.temperature,
+                    stream: false
+                };
+
+                const response = await fetch(MOONSHOT_CONFIG.apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${MOONSHOT_CONFIG.apiKey}`
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(`HTTP ${response.status}: ${errorData.error?.message || response.statusText}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.choices && data.choices.length > 0 && data.choices[0].message) {
+                    resultDiv.textContent = `✅ 测试成功！AI回复: ${data.choices[0].message.content}`;
+                    resultDiv.className = 'result success';
+                } else {
+                    throw new Error('API返回数据格式错误');
+                }
+
+            } catch (error) {
+                resultDiv.textContent = `❌ 消息发送失败: ${error.message}`;
+                resultDiv.className = 'result error';
+                console.error('消息发送错误:', error);
+            }
+        }
+
+        // 显示调试信息
+        function showDebugInfo() {
+            const debugDiv = document.getElementById('debugInfo');
+            const info = `
+用户代理: ${navigator.userAgent}
+在线状态: ${navigator.onLine ? '在线' : '离线'}
+语言: ${navigator.language}
+平台: ${navigator.platform}
+            `;
+            debugDiv.textContent = info;
+            debugDiv.className = 'result info';
+        }
+
+        // 页面加载时显示配置
+        window.onload = showConfig;
+    </script>
+</body>
+</html>
