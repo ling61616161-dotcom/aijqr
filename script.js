@@ -1,33 +1,130 @@
-// AI 模型配置
-const AI_CONFIG = {
-    // 通用API配置
-    apiUrl: 'https://api.moonshot.cn/v1/chat/completions',
-    apiKey: 'sk-7IUSDCdsYgEqzVITlbUDEC5B3OUDiLL388dBQoq5bBMXt6c0',
-    maxTokens: 2000,
-    temperature: 0.7,
-    
-    // 支持的模型列表
-    models: {
-        'deepseek-ai/DeepSeek-V3.2-Exp': {
-            name: 'DeepSeek',
-            icon: '🤖',
-            description: 'DeepSeek V3.2 模型'
-        },
-        'zai-org/GLM-4.6': {
-            name: '智谱GLM',
-            icon: '🧠',
-            description: '智谱GLM-4.6 模型'
-        },
-        'Qwen/Qwen3-VL-32B-Instruct': {
-            name: '千问',
-            icon: '🌟',
-            description: '千问VL-32B 模型'
-        }
+// 大模型配置
+const AI_MODELS = {
+    'deepseek-ai/DeepSeek-V3.2-Exp': {
+        name: 'DeepSeek',
+        icon: '🤖',
+        apiUrl: 'https://api.moonshot.cn/v1/chat/completions',
+        apiKey: 'sk-7IUSDCdsYgEqzVITlbUDEC5B3OUDiLL388dBQoq5bBMXt6c0',
+        maxTokens: 2000,
+        temperature: 0.7
     },
-    
-    // 当前选择的模型
-    currentModel: 'deepseek-ai/DeepSeek-V3.2-Exp'
+    'zai-org/GLM-4.6': {
+        name: '智谱GLM',
+        icon: '🧠',
+        apiUrl: 'https://api.moonshot.cn/v1/chat/completions',
+        apiKey: 'sk-7IUSDCdsYgEqzVITlbUDEC5B3OUDiLL388dBQoq5bBMXt6c0',
+        maxTokens: 2000,
+        temperature: 0.7
+    },
+    'Qwen/Qwen3-VL-32B-Instruct': {
+        name: '千问模型',
+        icon: '🌟',
+        apiUrl: 'https://api.moonshot.cn/v1/chat/completions',
+        apiKey: 'sk-7IUSDCdsYgEqzVITlbUDEC5B3OUDiLL388dBQoq5bBMXt6c0',
+        maxTokens: 2000,
+        temperature: 0.7
+    }
 };
+
+// 当前选中的模型
+let currentModel = 'deepseek-ai/DeepSeek-V3.2-Exp';
+
+// 获取当前模型配置
+function getCurrentModelConfig() {
+    return AI_MODELS[currentModel];
+}
+
+// 切换模型
+function switchModel(modelId) {
+    if (!AI_MODELS[modelId]) {
+        console.error('未知的模型ID:', modelId);
+        return;
+    }
+    
+    // 如果已经是当前模型，则不执行切换
+    if (currentModel === modelId) {
+        return;
+    }
+    
+    console.log('切换模型:', modelId);
+    
+    // 更新当前模型
+    currentModel = modelId;
+    
+    // 更新UI状态
+    updateModelUI();
+    
+    // 保存用户偏好到localStorage
+    saveModelPreference();
+    
+    // 显示切换成功提示
+    showError(`已切换到 ${AI_MODELS[modelId].name} 模型`);
+}
+
+// 更新模型选择器UI
+function updateModelUI() {
+    // 移除所有选项的active类
+    elements.modelOptions.forEach(option => {
+        option.classList.remove('active');
+    });
+    
+    // 为当前选中的模型添加active类
+    const currentOption = document.querySelector(`.model-option[data-model="${currentModel}"]`);
+    if (currentOption) {
+        currentOption.classList.add('active');
+    }
+    
+    // 更新系统信息中的当前模型显示
+    if (elements.currentModelElement) {
+        elements.currentModelElement.textContent = currentModel;
+    }
+    
+    // 更新页面标题和欢迎界面
+    updatePageTitle();
+}
+
+// 更新页面标题和欢迎界面
+function updatePageTitle() {
+    const modelConfig = getCurrentModelConfig();
+    const title = document.querySelector('title');
+    const chatHeader = document.querySelector('.chat-header h2');
+    const welcomeTitle = document.querySelector('.welcome-screen h3');
+    
+    if (title) {
+        title.textContent = `${modelConfig.name} - 智能对话助手`;
+    }
+    
+    if (chatHeader) {
+        chatHeader.textContent = `${modelConfig.name} 智能对话助手`;
+    }
+    
+    if (welcomeTitle) {
+        welcomeTitle.textContent = `欢迎使用 ${modelConfig.name}`;
+    }
+}
+
+// 保存模型偏好到localStorage
+function saveModelPreference() {
+    try {
+        localStorage.setItem('aiModelPreference', currentModel);
+        console.log('模型偏好已保存到localStorage');
+    } catch (error) {
+        console.error('保存模型偏好失败:', error);
+    }
+}
+
+// 从localStorage加载模型偏好
+function loadModelPreference() {
+    try {
+        const savedModel = localStorage.getItem('aiModelPreference');
+        if (savedModel && AI_MODELS[savedModel]) {
+            currentModel = savedModel;
+            console.log('从localStorage加载模型偏好:', savedModel);
+        }
+    } catch (error) {
+        console.error('加载模型偏好失败:', error);
+    }
+}
 
 // 错误消息配置
 const ERROR_MESSAGES = {
@@ -58,8 +155,8 @@ const elements = {
     chatHistory: null,
     welcomeScreen: null,
     exampleQuestions: null,
-    currentModel: null,
-    modelOptions: null
+    modelOptions: null,
+    currentModelElement: null
 };
 
 // 初始化应用
@@ -83,11 +180,17 @@ function initializeApp() {
     elements.clearHistoryBtn = document.getElementById('clearHistoryBtn');
     elements.refreshHistoryBtn = document.getElementById('refreshHistoryBtn');
     elements.historyCount = document.getElementById('historyCount');
-    elements.currentModel = document.getElementById('currentModel');
     elements.modelOptions = document.querySelectorAll('.model-option');
+    elements.currentModelElement = document.getElementById('currentModel');
     
     // 设置事件监听器
     setupEventListeners();
+    
+    // 加载模型偏好
+    loadModelPreference();
+    
+    // 更新模型UI状态
+    updateModelUI();
     
     // 加载聊天历史
     loadChatHistory();
@@ -228,7 +331,7 @@ async function handleSendMessage() {
         showLoading(false);
         
         // 调用Moonshot API（内部会处理打字机效果）
-        const response = await callAIAPI(message);
+        const response = await callMoonshotAPI(message);
         
         // 自动保存到聊天历史（增强版）
         saveToChatHistoryEnhanced(message, response);
@@ -245,21 +348,24 @@ async function handleSendMessage() {
 }
 
 // 调用AI API
-async function callAIAPI(message) {
+async function callMoonshotAPI(message) {
+    const modelConfig = getCurrentModelConfig();
+    
     console.log('开始调用AI API...');
-    console.log('API URL:', AI_CONFIG.apiUrl);
-    console.log('模型:', AI_CONFIG.currentModel);
-    console.log('API密钥长度:', AI_CONFIG.apiKey ? AI_CONFIG.apiKey.length : 0);
-    console.log('API密钥前6位:', AI_CONFIG.apiKey ? AI_CONFIG.apiKey.substring(0, 6) : '无');
+    console.log('当前模型:', currentModel);
+    console.log('模型名称:', modelConfig.name);
+    console.log('API URL:', modelConfig.apiUrl);
+    console.log('API密钥长度:', modelConfig.apiKey ? modelConfig.apiKey.length : 0);
+    console.log('API密钥前6位:', modelConfig.apiKey ? modelConfig.apiKey.substring(0, 6) : '无');
     
     // 检查API密钥
-    if (!AI_CONFIG.apiKey || AI_CONFIG.apiKey.trim() === '') {
+    if (!modelConfig.apiKey || modelConfig.apiKey.trim() === '') {
         throw new Error('API密钥未配置，请检查配置');
     }
     
     // 检查API密钥是否完整（API密钥通常以sk-开头，长度至少20位）
-    if (AI_CONFIG.apiKey.length < 20 || !AI_CONFIG.apiKey.startsWith('sk-')) {
-        throw new Error(`API密钥格式可能不正确。当前密钥长度: ${AI_CONFIG.apiKey.length}，请检查是否提供了完整的API密钥`);
+    if (modelConfig.apiKey.length < 20 || !modelConfig.apiKey.startsWith('sk-')) {
+        throw new Error(`API密钥格式可能不正确。当前密钥长度: ${modelConfig.apiKey.length}，请检查是否提供了完整的API密钥`);
     }
     
     // 构建消息数组，包含对话历史
@@ -289,21 +395,21 @@ async function callAIAPI(message) {
     });
     
     const requestBody = {
-        model: AI_CONFIG.currentModel,
+        model: currentModel,
         messages: messages,
-        max_tokens: AI_CONFIG.maxTokens,
-        temperature: AI_CONFIG.temperature,
+        max_tokens: modelConfig.maxTokens,
+        temperature: modelConfig.temperature,
         stream: true  // 启用流式响应
     };
     
     console.log('请求体:', JSON.stringify(requestBody, null, 2));
     
     try {
-        const response = await fetch(AI_CONFIG.apiUrl, {
+        const response = await fetch(modelConfig.apiUrl, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${AI_CONFIG.apiKey}`
+                'Authorization': `Bearer ${modelConfig.apiKey}`
             },
             body: JSON.stringify(requestBody)
         });
@@ -792,7 +898,7 @@ function saveToChatHistory(userMessage, assistantMessage) {
 // 调试函数
 function debugAI() {
     console.log('=== Moonshot AI 调试信息 ===');
-    console.log('API配置:', AI_CONFIG);
+    console.log('API配置:', MOONSHOT_CONFIG);
     console.log('当前聊天ID:', currentChatId);
     console.log('聊天历史:', chatHistory);
     console.log('DOM元素:', elements);
@@ -979,7 +1085,7 @@ async function testAPIConnection() {
     
     try {
         showLoading(true);
-        const response = await callAIAPI(testMessage);
+        const response = await callMoonshotAPI(testMessage);
         showLoading(false);
         
         console.log('API连接测试成功:', response);
@@ -999,100 +1105,23 @@ async function testAPIConnection() {
 // 显示API配置信息
 function showAPIConfig() {
     console.log('当前API配置:');
-    console.log('API URL:', AI_CONFIG.apiUrl);
-    console.log('模型:', AI_CONFIG.currentModel);
-    console.log('API密钥长度:', AI_CONFIG.apiKey ? AI_CONFIG.apiKey.length : 0);
+    console.log('API URL:', MOONSHOT_CONFIG.apiUrl);
+    console.log('模型:', MOONSHOT_CONFIG.model);
+    console.log('API密钥长度:', MOONSHOT_CONFIG.apiKey ? MOONSHOT_CONFIG.apiKey.length : 0);
     
     // 在界面上显示配置信息（隐藏敏感信息）
-    const maskedKey = AI_CONFIG.apiKey ? 
-        AI_CONFIG.apiKey.substring(0, 6) + '...' + AI_CONFIG.apiKey.substring(AI_CONFIG.apiKey.length - 4) : 
+    const maskedKey = MOONSHOT_CONFIG.apiKey ? 
+        MOONSHOT_CONFIG.apiKey.substring(0, 6) + '...' + MOONSHOT_CONFIG.apiKey.substring(MOONSHOT_CONFIG.apiKey.length - 4) : 
         '未设置';
     
-    showError(`API配置信息 - URL: ${AI_CONFIG.apiUrl}, 模型: ${AI_CONFIG.currentModel}, API密钥: ${maskedKey}`);
-}
-
-// 模型切换功能
-function switchModel(modelId) {
-    console.log('切换模型到:', modelId);
-    
-    // 验证模型ID是否有效
-    if (!AI_CONFIG.models[modelId]) {
-        console.error('无效的模型ID:', modelId);
-        showError('无效的模型选择');
-        return;
-    }
-    
-    // 更新当前模型
-    AI_CONFIG.currentModel = modelId;
-    
-    // 更新界面显示
-    updateModelDisplay();
-    
-    // 保存到localStorage
-    saveModelPreference();
-    
-    // 显示切换成功提示
-    const modelInfo = AI_CONFIG.models[modelId];
-    showError(`已切换到 ${modelInfo.name} 模型`);
-    
-    console.log('模型切换完成:', modelInfo.name);
-}
-
-// 更新模型显示
-function updateModelDisplay() {
-    // 更新当前模型显示
-    if (elements.currentModel) {
-        elements.currentModel.textContent = AI_CONFIG.currentModel;
-    }
-    
-    // 更新模型选项的激活状态
-    elements.modelOptions.forEach(option => {
-        const modelId = option.getAttribute('data-model');
-        if (modelId === AI_CONFIG.currentModel) {
-            option.classList.add('active');
-        } else {
-            option.classList.remove('active');
-        }
-    });
-}
-
-// 保存模型偏好到localStorage
-function saveModelPreference() {
-    try {
-        localStorage.setItem('ai_model_preference', AI_CONFIG.currentModel);
-        console.log('模型偏好已保存到localStorage');
-    } catch (error) {
-        console.error('保存模型偏好失败:', error);
-    }
-}
-
-// 加载模型偏好
-function loadModelPreference() {
-    try {
-        const savedModel = localStorage.getItem('ai_model_preference');
-        if (savedModel && AI_CONFIG.models[savedModel]) {
-            console.log('加载保存的模型偏好:', savedModel);
-            AI_CONFIG.currentModel = savedModel;
-        } else {
-            console.log('使用默认模型:', AI_CONFIG.currentModel);
-        }
-    } catch (error) {
-        console.error('加载模型偏好失败:', error);
-    }
+    showError(`API配置信息 - URL: ${MOONSHOT_CONFIG.apiUrl}, 模型: ${MOONSHOT_CONFIG.model}, API密钥: ${maskedKey}`);
 }
 
 // 页面加载完成后初始化
 document.addEventListener('DOMContentLoaded', function() {
     // 添加延迟确保DOM完全加载
     setTimeout(() => {
-        // 加载模型偏好
-        loadModelPreference();
-        
-        // 初始化应用
         initializeApp();
-        
-        // 更新模型显示
-        updateModelDisplay();
     }, 100);
 });
 
